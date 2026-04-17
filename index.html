@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathMaster Pro — Образовательная платформа</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-glow: #818cf8;
+            --secondary: #ec4899;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --bg: #0f172a;
+            --glass: rgba(15, 23, 42, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: white;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Анимированный фон и математическая сетка */
+        .bg {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, #1e1b4b 0%, #0f172a 100%);
+            z-index: -2;
+        }
+
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            pointer-events: none;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+            -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+        }
+
+        /* Светящиеся сферы для перелива */
+        .orb {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: var(--primary);
+            filter: blur(120px);
+            opacity: 0.2;
+            border-radius: 50%;
+            animation: moveOrb1 25s infinite alternate ease-in-out;
+        }
+
+        .orb.secondary {
+            background: var(--secondary);
+            top: auto;
+            bottom: -100px;
+            right: -100px;
+            animation: moveOrb2 20s infinite alternate ease-in-out;
+        }
+
+        @keyframes moveOrb1 {
+            from { transform: translate(-10%, -10%); }
+            to { transform: translate(30%, 30%); }
+        }
+
+        @keyframes moveOrb2 {
+            from { transform: translate(10%, 10%); }
+            to { transform: translate(-30%, -30%); }
+        }
+
+        /* Верхняя панель */
+        .stats-bar {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            box-sizing: border-box;
+            font-weight: 600;
+            opacity: 0;
+            transition: 0.5s;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        #progressBar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-glow));
+            width: 0%;
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 15px var(--primary-glow);
+            border-radius: 0 4px 4px 0;
+        }
+
+        /* Основной контейнер */
+        .container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 20px;
+            z-index: 1;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5), 0 0 40px rgba(99, 102, 241, 0.1);
+            animation: slideUp 0.6s ease-out;
+            transition: box-shadow 0.5s, border-color 0.5s;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Анимация ошибки */
+        .shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Экспериментальный режим */
+        .mode-experimental {
+            box-shadow: 0 0 50px rgba(239, 68, 68, 0.2), inset 0 0 20px rgba(239, 68, 68, 0.05) !important;
+            border-color: rgba(239, 68, 68, 0.3) !important;
+        }
+
+        /* Типографика */
+        .title-gradient {
+            font-weight: 800; 
+            letter-spacing: -1px; 
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #a855f7, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.8rem;
+        }
+        
+        h2 { margin: 0 0 15px 0; font-size: 1.2rem; color: #94a3b8; }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary), #4f46e5);
+            color: white;
+            border: none;
+            padding: 16px 24px;
+            border-radius: 14px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:hover { 
+            transform: translateY(-3px); 
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+        }
+        .btn:active { transform: scale(0.98); box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3); }
+
+        .btn-outline {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            box-shadow: none;
+        }
+
+        .btn-outline:hover { 
+            background: rgba(255, 255, 255, 0.08); 
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Игровая сетка */
+        #answers {
+            display: grid;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .option {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--glass-border);
+            padding: 18px;
+            border-radius: 14px;
+            color: white;
+            font-size: 1.15rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .option:hover { 
+            background: rgba(255,255,255,0.1); 
+            border-color: var(--primary-glow); 
+            transform: scale(1.03);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.15);
+        }
+
+        .correct { background: var(--success) !important; border-color: var(--success) !important; color: white !important; box-shadow: 0 0 20px rgba(34, 197, 94, 0.4); }
+        .wrong { background: var(--danger) !important; border-color: var(--danger) !important; color: white !important; box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+
+        #timer {
+            font-variant-numeric: tabular-nums;
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            padding: 6px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            transition: 0.3s;
+            font-weight: 800;
+        }
+
+        .hearts { color: var(--danger); font-size: 1.2rem; letter-spacing: 2px; }
+
+        /* Подсказки */
+        .hint-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: 0.2s;
+            padding: 8px 12px;
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hint-btn:hover {
+            background: rgba(251, 191, 36, 0.15);
+            border-color: rgba(251, 191, 36, 0.4);
+            transform: scale(1.05);
+        }
+
+        #hintText {
+            display: none;
+            margin-top: 15px;
+            font-size: 0.95rem;
+            color: #fde68a;
+            background: rgba(251, 191, 36, 0.1);
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px dashed rgba(251, 191, 36, 0.3);
+            text-align: left;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        /* Модалка уровней */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .level-card {
+            background: var(--bg);
+            padding: 35px;
+            border-radius: 24px;
+            width: 320px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7);
+            text-align: center;
+        }
+
+        .hidden { display: none !important; }
+
+        /* ВОДЯНОЙ ЗНАК */
+        .watermark {
+            position: fixed;
+            bottom: 12px;
+            right: 16px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.08);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            pointer-events: none;
+            z-index: 1000;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg">
+        <div class="bg-grid"></div>
+        <div class="orb"></div>
+        <div class="orb secondary"></div>
+    </div>
+    
+    <div class="progress-container">
+        <div id="progressBar"></div>
+    </div>
+
+    <div id="stats" class="stats-bar">
+        <div class="hearts" id="hearts">❤️❤️❤️</div>
+        <div id="timer">⏱ 10</div>
+    </div>
+
+    <div class="container">
+        <div id="mainMenu" class="card">
+            <h1 class="title-gradient">MathMaster.</h1>
+            <button class="btn" onclick="showLevels(1)">🧩 Логика и ряды</button>
+            <button class="btn" onclick="showLevels(2)">⚡ Быстрый счёт</button>
+            <button class="btn" onclick="showLevels(3)">📐 Алгебраист</button>
+            <button class="btn btn-outline" style="margin-top: 20px; color: #f87171;" onclick="startExperimental()">🚀 Эксперимент (ЕГЭ+)</button>
+        </div>
+
+        <div id="gameArea" class="card hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 id="questTitle" style="margin: 0;">Задание 1/10 📝</h2>
+                <button id="hintBtn" class="hint-btn" onclick="useHint()" title="Взять подсказку (-1 очко)">💡</button>
+            </div>
+            
+            <div id="hintText"></div>
+            
+            <div id="question" style="font-size: 1.6rem; font-weight: 600; margin: 25px 0;"></div>
+            <div id="answers"></div>
+            <button class="btn btn-outline" style="margin-top: 30px;" onclick="quitGame()">🚪 Выход в меню</button>
+        </div>
+
+        <div id="resultArea" class="card hidden">
+            <h1 id="resIcon" style="font-size: 4rem; margin: 10px 0;">🎉</h1>
+            <h2 id="resTitle" style="color: white; font-size: 1.8rem; margin-bottom: 5px;">Великолепный результат!</h2>
+            <p id="resDesc" style="color: #94a3b8; font-size: 1rem; line-height: 1.5; margin: 10px 0;"></p>
+            <div id="resScore" style="font-size: 3.5rem; font-weight: 800; margin: 20px 0; color: var(--primary-glow);">8/10</div>
+            <button class="btn" onclick="location.reload()">🔄 Играть снова</button>
+        </div>
+    </div>
+
+    <div id="levelOverlay" class="overlay">
+        <div class="level-card">
+            <h2 style="color:white; margin-bottom: 25px;">Выбери сложность 🎯</h2>
+            <button class="btn btn-outline" onclick="initGame(1)">🟢 Новичок</button>
+            <button class="btn btn-outline" onclick="initGame(2)">🟡 Профи</button>
+            <button class="btn btn-outline" onclick="initGame(3)">🔴 Гений</button>
+            <button class="btn" style="background:#475569; margin-top:20px; box-shadow: none;" onclick="hideLevels()">🔙 Назад</button>
+        </div>
+    </div>
+
+    <div class="watermark">Хабибулин Данил 10в</div>
+
+    <script>
+        let state = {
+            mode: 0, level: 1, step: 0, score: 0, 
+            lives: 3, correct: 0, total: 10,
+            timer: null, canClick: true,
+            hintUsed: false, currentHint: ""
+        };
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // База цитат
+        const quotesDB = {
+            1: [
+                "«Числа управляют миром.» — Пифагор 🏛️",
+                "«Математика — царица наук.» — Карл Фридрих Гаусс 👑",
+                "«Природа говорит языком математики.» — Галилео Галилей 🌿"
+            ],
+            2: [
+                "«Счет и вычисления — основа порядка.» — Лука Пачоли 🧮",
+                "«Гений — это 1% таланта и 99% труда.» — Томас Эдисон 💡",
+                "«Быстрота ума познается в цифрах.» — Блез Паскаль ⏱️"
+            ],
+            3: [
+                "«Алгебра — это интеллектуальный инструмент.» — Рене Декарт 🛠️",
+                "«В математике нет авторитетов, кроме доказательств.» — Курт Гёдель 📜",
+                "«Уравнение имеет смысл, если оно выражает мысль Бога.» — Сриниваса Рамануджан 🌌"
+            ],
+            4: [
+                "«Случайности не существует — есть лишь непознанные закономерности.» — Альберт Эйнштейн ⚛️",
+                "«Главное — делайте все с увлечением: это страшно украшает жизнь.» — Лев Ландау 🎭",
+                "«Наука должна быть простой, увлекательной и веселой.» — Пётр Капица 🎢"
+            ]
+        };
+
+        function playTone(freq, type, duration) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function showLevels(m) { 
+            state.mode = m; 
+            document.getElementById('levelOverlay').style.display = 'flex'; 
+        }
+        
+        function hideLevels() { 
+            document.getElementById('levelOverlay').style.display = 'none'; 
+        }
+
+        function startExperimental() {
+            state.mode = 4;
+            initGame(3);
+        }
+
+        function initGame(l) {
+            state.level = l;
+            state.step = 0;
+            state.score = 0;
+            state.lives = 3;
+            hideLevels();
+            
+            document.getElementById('mainMenu').classList.add('hidden');
+            const gameArea = document.getElementById('gameArea');
+            gameArea.classList.remove('hidden');
+            document.getElementById('stats').style.opacity = '1';
+            
+            if(state.mode === 4) {
+                gameArea.classList.add('mode-experimental');
+                document.getElementById('hintBtn').classList.add('hidden');
+                
+                const timerEl = document.getElementById('timer');
+                timerEl.innerText = '⏱ ∞';
+                timerEl.style.color = '#94a3b8';
+                timerEl.style.background = 'rgba(255,255,255,0.05)';
+                timerEl.style.borderColor = 'rgba(255,255,255,0.1)';
+            } else {
+                gameArea.classList.remove('mode-experimental');
+                document.getElementById('hintBtn').classList.remove('hidden');
+                
+                const timerEl = document.getElementById('timer');
+                timerEl.style.color = 'var(--danger)';
+                timerEl.style.background = 'rgba(239, 68, 68, 0.15)';
+                timerEl.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+            }
+
+            updateHearts();
+            nextQuestion();
+        }
+
+        function updateHearts() {
+            document.getElementById('hearts').innerText = '❤️'.repeat(state.lives);
+        }
+
+        function useHint() {
+            if(state.mode === 4 || state.hintUsed || !state.canClick) return;
+            
+            state.hintUsed = true;
+            if(state.score > 0) state.score--; 
+            
+            const hintBox = document.getElementById('hintText');
+            hintBox.innerHTML = `<strong>💡 Подсказка:</strong> ${state.currentHint}<br><span style="font-size:0.8rem; opacity:0.8; margin-top: 5px; display: block;">(Списано 1 очко)</span>`;
+            hintBox.style.display = 'block';
+        }
+
+        function nextQuestion() {
+            if(state.step >= state.total || state.lives <= 0) {
+                return finishGame();
+            }
+            state.step++;
+            state.canClick = true;
+            state.hintUsed = false;
+            
+            document.getElementById('hintText').style.display = 'none';
+            document.getElementById('progressBar').style.width = (state.step / state.total * 100) + '%';
+            document.getElementById('questTitle').innerText = `Задание ${state.step}/${state.total} 📝`;
+            
+            generateQuestion();
+        }
+
+        function generateQuestion() {
+            let q = "", ans = [];
+            
+            const quoteText = quotesDB[state.mode][Math.floor(Math.random() * quotesDB[state.mode].length)];
+            const quoteHtml = `<div style="font-size: 0.9rem; font-weight: 400; font-style: italic; color: #94a3b8; margin-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; line-height: 1.4;">${quoteText}</div>`;
+
+            if(state.mode === 1) { 
+                state.currentHint = "Обрати внимание на разницу между соседними числами. Это может быть сложение или умножение.";
+                if(state.level === 1) { 
+                    let step = Math.floor(Math.random() * 6) + 2;
+                    let start = Math.floor(Math.random() * 15) + 1;
+                    state.correct = start + step * 3;
+                    q = `Продолжи ряд: ${start}, ${start + step}, ${start + step * 2}, ?`;
+                } else if(state.level === 2) { 
+                    let start = Math.floor(Math.random() * 4) + 2;
+                    let mult = Math.floor(Math.random() * 3) + 2;
+                    state.correct = start * Math.pow(mult, 3);
+                    q = `Продолжи ряд: ${start}, ${start * mult}, ${start * Math.pow(mult, 2)}, ?`;
+                } else { 
+                    if(Math.random() > 0.5) {
+                        let n = Math.floor(Math.random() * 6) + 5;
+                        state.correct = n * n;
+                        state.currentHint = "Взгляни на корни этих чисел. Ничего не напоминает?";
+                        q = `Продолжи ряд: ${(n-3)*(n-3)}, ${(n-2)*(n-2)}, ${(n-1)*(n-1)}, ?`;
+                    } else {
+                        let a = Math.floor(Math.random() * 5) + 1;
+                        let b = a + Math.floor(Math.random() * 5) + 1;
+                        state.correct = (a + b) + (b + (a + b)); 
+                        state.currentHint = "Каждое следующее число — это сумма двух предыдущих (Ряд Фибоначчи).";
+                        q = `Продолжи ряд: ${a}, ${b}, ${a+b}, ${b+(a+b)}, ?`;
+                    }
+                }
+            } 
+            else if(state.mode === 2) { 
+                state.currentHint = "Попробуй сначала выполнить действие, которое даст круглые числа на конце.";
+                if(state.level === 1) { 
+                    let a = Math.floor(Math.random() * 40) + 15;
+                    let b = Math.floor(Math.random() * 30) + 10;
+                    let c = Math.floor(Math.random() * 25) + 5;
+                    state.correct = a + b - c;
+                    q = `${a} + ${b} - ${c} = ?`;
+                } else if(state.level === 2) { 
+                    let a = Math.floor(Math.random() * 8) + 4;
+                    let b = Math.floor(Math.random() * 11) + 12;
+                    let c = Math.floor(Math.random() * 30) + 10;
+                    state.currentHint = "Умножение выполняется первым! Разложи двузначное число на десятки и единицы.";
+                    if(Math.random() > 0.5) {
+                        state.correct = a * b + c;
+                        q = `${a} × ${b} + ${c} = ?`;
+                    } else {
+                        state.correct = a * b - c;
+                        q = `${a} × ${b} - ${c} = ?`;
+                    }
+                } else { 
+                    let a = Math.floor(Math.random() * 11) + 12; 
+                    let b = Math.floor(Math.random() * 9) + 6;   
+                    state.correct = a * b;
+                    state.currentHint = `Представь ${a} как (${a - a%10} + ${a%10}) и умножь части по отдельности.`;
+                    q = `${a} × ${b} = ?`;
+                }
+            }
+            else if(state.mode === 3) { 
+                if(state.level === 1) { 
+                    let a = Math.floor(Math.random() * 5) + 2;
+                    let x = Math.floor(Math.random() * 12) + 3;
+                    let b = Math.floor(Math.random() * 20) + 5;
+                    let c = a * x - b;
+                    state.correct = x;
+                    state.currentHint = "Перенеси известные значения вправо с противоположным знаком, затем раздели.";
+                    q = `Найди x: ${a}x - ${b} = ${c}`;
+                } else if(state.level === 2) { 
+                    let x = Math.floor(Math.random() * 11) + 5;
+                    let a = Math.floor(Math.random() * 30) + 10;
+                    let b = x * x - a;
+                    state.correct = x;
+                    state.currentHint = "Вырази x². Корень из результата и будет ответом.";
+                    q = `x² - ${a} = ${b}. Найди x (x > 0)`;
+                } else { 
+                    let x1 = Math.floor(Math.random() * 9) + 2;
+                    let x2 = Math.floor(Math.random() * 9) + 2;
+                    let p = -(x1 + x2);
+                    let q_val = x1 * x2;
+                    state.correct = Math.max(x1, x2);
+                    let p_str = p === -1 ? "-" : (p < 0 ? `- ${Math.abs(p)}` : `+ ${p}`);
+                    state.currentHint = "Используй теорему Виета: сумма корней равна второму коэффициенту с обратным знаком, а произведение — свободному члену.";
+                    q = `x² ${p_str}x + ${q_val} = 0. Больший корень?`;
+                }
+            }
+            else if(state.mode === 4) {
+                state.currentHint = ""; 
+                let type = Math.floor(Math.random() * 4);
+                
+                if(type === 0) { 
+                    let base = Math.floor(Math.random() * 4) + 2;
+                    let exp = Math.floor(Math.random() * 3) + 2; 
+                    state.correct = exp;
+                    let res = Math.pow(base, exp);
+                    q = `Вычислите: log<sub>${base}</sub>(${res})`;
+                } else if(type === 1) { 
+                    if(Math.random() > 0.5) {
+                        state.correct = 1;
+                        let angle = Math.floor(Math.random() * 40) + 10;
+                        q = `Упростите: sin²(${angle}°) + cos²(${angle}°)`;
+                    } else {
+                        let vals = [
+                            {q: 'sin(30°)', a: 0.5}, {q: 'cos(60°)', a: 0.5},
+                            {q: 'tg(45°)', a: 1}, {q: 'sin(90°)', a: 1}
+                        ];
+                        let r = vals[Math.floor(Math.random() * vals.length)];
+                        state.correct = r.a;
+                        q = `Вычислите: ${r.q}`;
+                    }
+                } else if(type === 2) { 
+                    if(Math.random() > 0.5) {
+                        let p = Math.floor(Math.random() * 3) + 2;
+                        let x0 = Math.floor(Math.random() * 3) + 1;
+                        state.correct = p * Math.pow(x0, p - 1);
+                        q = `Найдите значение производной f(x) = x<sup>${p}</sup> в точке x₀ = ${x0}`;
+                    } else {
+                        state.correct = 1;
+                        q = `Найдите значение производной f(x) = sin(x) в точке x₀ = 0`;
+                    }
+                } else { 
+                    if(Math.random() > 0.5) {
+                        let ans = Math.floor(Math.random() * 5) + 2;
+                        let v = ans * ans - 3;
+                        state.correct = ans;
+                        q = `Решите уравнение: √(x + 3) = ${ans}`;
+                    } else {
+                        let ans = Math.floor(Math.random() * 4) + 2;
+                        let v = Math.pow(2, ans);
+                        state.correct = ans;
+                        q = `Решите уравнение: 2<sup>x</sup> = ${v}`;
+                    }
+                }
+            }
+
+            ans = [state.correct];
+            let attempts = 0;
+            
+            while(ans.length < 4 && attempts < 50) {
+                let offset = Math.floor(Math.random() * 15) - 7;
+                if(offset === 0) offset = 3;
+                
+                let f;
+                if(state.mode === 4 && state.correct % 1 !== 0) {
+                    f = state.correct + (Math.floor(Math.random() * 5) - 2) * 0.5;
+                } else if(state.mode === 2 && state.level > 1) {
+                    f = state.correct + (Math.floor(Math.random() * 5) - 2) * 10 + (Math.floor(Math.random() * 3) - 1);
+                } else {
+                    f = state.correct + offset;
+                }
+                
+                if(!ans.includes(f) && f > -100) ans.push(f);
+                attempts++;
+            }
+            
+            while(ans.length < 4) {
+                let fallback = state.correct + (ans.length * (state.correct % 1 !== 0 ? 0.5 : 2));
+                if(!ans.includes(fallback)) ans.push(fallback);
+            }
+
+            const questionContainer = document.getElementById('question');
+            questionContainer.classList.remove('fade-in');
+            void questionContainer.offsetWidth; 
+            questionContainer.classList.add('fade-in');
+            
+            questionContainer.innerHTML = q + quoteHtml;
+            
+            renderOptions(ans);
+            startTimer();
+        }
+
+        function renderOptions(arr) {
+            const box = document.getElementById('answers');
+            box.innerHTML = '';
+            arr.sort(() => Math.random() - 0.5).forEach(v => {
+                let btn = document.createElement('div');
+                btn.className = 'option';
+                btn.innerHTML = v;
+                // Сохраняем чистое значение для надежной проверки без тегов
+                btn.dataset.value = v; 
+                btn.onclick = () => checkAnswer(v, btn);
+                box.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(val, el) {
+            if(!state.canClick) return;
+            state.canClick = false;
+            if(state.mode !== 4) clearInterval(state.timer);
+
+            if(val === state.correct) {
+                state.score++;
+                el.classList.add('correct');
+                playTone(600, 'sine', 0.1); 
+            } else {
+                state.lives--;
+                updateHearts(); // Обновляем жизни МГНОВЕННО
+                el.classList.add('wrong');
+                playTone(200, 'sawtooth', 0.2);
+                
+                const gameArea = document.getElementById('gameArea');
+                gameArea.classList.add('shake');
+                setTimeout(() => gameArea.classList.remove('shake'), 400);
+                
+                // Подсвечиваем правильный ответ
+                Array.from(document.querySelectorAll('.option')).forEach(b => {
+                    if(parseFloat(b.dataset.value) === state.correct) b.classList.add('correct');
+                });
+            }
+
+            // Если жизни кончились — выходим в результаты сразу с задержкой 400мс
+            if (state.lives <= 0) {
+                setTimeout(finishGame, 400); 
+            } else {
+                setTimeout(nextQuestion, 400); // Задержка 0.4 сек
+            }
+        }
+
+        function startTimer() {
+            if(state.mode === 4) return; 
+
+            let t = 13 - (state.level * 2); 
+            if(t < 5) t = 5;
+            
+            const timerEl = document.getElementById('timer');
+            timerEl.innerText = `⏱ ${t}`;
+            
+            clearInterval(state.timer);
+            state.timer = setInterval(() => {
+                t--;
+                timerEl.innerText = `⏱ ${t}`;
+                
+                if(t <= 0) {
+                    clearInterval(state.timer);
+                    state.lives--;
+                    updateHearts(); // Мгновенное визуальное обновление
+                    state.canClick = false;
+                    playTone(200, 'sawtooth', 0.2);
+                    
+                    const gameArea = document.getElementById('gameArea');
+                    gameArea.classList.add('shake');
+                    setTimeout(() => gameArea.classList.remove('shake'), 400);
+                    
+                    Array.from(document.querySelectorAll('.option')).forEach(b => {
+                        if(parseFloat(b.dataset.value) === state.correct) b.classList.add('correct');
+                    });
+                    
+                    // Авто-переход при смерти от времени
+                    if (state.lives <= 0) {
+                        setTimeout(finishGame, 400);
+                    } else {
+                        setTimeout(nextQuestion, 400);
+                    }
+                }
+            }, 1000);
+        }
+
+        function finishGame() {
+            document.getElementById('gameArea').classList.add('hidden');
+            document.getElementById('stats').style.opacity = '0';
+            document.getElementById('resultArea').classList.remove('hidden');
+            
+            let ratio = state.score / state.total;
+            let title = "", desc = "", icon = "";
+
+            if (ratio === 1) {
+                icon = "👑";
+                title = "Абсолютный гений! 🌟";
+                desc = "Я горжусь тобой! Ты разнес эти задачи в пух и прах! 😎🔥";
+            } else if (ratio >= 0.7) {
+                icon = "🏆";
+                title = "Блестящий результат! ✨";
+                desc = "Ты огромный молодец! Еще чуть-чуть, и будешь решать уравнения во сне! 💪🧠";
+            } else if (ratio >= 0.4) {
+                icon = "👍";
+                title = "Неплохо, весьма неплохо! 🎯";
+                desc = "Хороший старт! Немного практики, и математика сдастся под твоим натиском! 😉📈";
+            } else if (ratio > 0) {
+                icon = "🐢";
+                title = "Ну, хотя бы попытался... 😅";
+                desc = "Кажется, сегодня цифры танцевали румбу вместо того, чтобы складываться. Но Эйнштейн тоже ошибался! 🤷‍♂️🙃";
+            } else {
+                icon = "💀";
+                title = "Полный провал... 📉";
+                desc = "Кажется, твой калькулятор сломался. Или ты выбирал ответы с закрытыми глазами? 😂 Спокойно, попробуй еще раз! 🛠️";
+            }
+
+            document.getElementById('resIcon').innerText = icon;
+            document.getElementById('resTitle').innerText = title;
+            document.getElementById('resDesc').innerText = desc;
+            document.getElementById('resScore').innerText = `${state.score} / ${state.total}`;
+        }
+
+        function quitGame() {
+            if(confirm("Выйти в меню? Прогресс будет потерян. 🏃‍♂️💨")) location.reload();
+        }
+    </script>
+</body>
+</html>
